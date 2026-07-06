@@ -1,0 +1,284 @@
+% Sanata Dharma University Journal Manuscript Template
+% Adapted for use by Sanata Dharma University students
+% Compile with XeLaTeX or LuaLaTeX (needed for fontspec / real Arial rendering).
+% If Arial is not installed on the compiling machine, swap it for "Liberation Sans"
+% (metric-compatible free substitute) or "Helvetica" below.
+
+\documentclass[10pt,a4paper]{article}
+
+% ---------- Page geometry: A4, 3 cm margins all around ----------
+\usepackage[a4paper,left=3cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+
+% ---------- Fonts: Arial everywhere, sized per section ----------
+\usepackage{fontspec}
+\setmainfont{Arial} % fallback: \setmainfont{Liberation Sans}
+
+% ---------- Spacing, layout helpers ----------
+\usepackage{setspace}
+\singlespacing
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{ragged2e}
+\usepackage{longtable}
+\usepackage{csvsimple-l3}
+\usepackage[justification=centering]{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Bibliography: IEEE format via biblatex ----------
+\usepackage[style=ieee, citestyle=numeric-comp]{biblatex}
+\addbibresource{references/references.bib}
+
+\captionsetup[figure]{labelsep=period}
+\captionsetup[table]{labelsep=period,skip=0pt}
+\captionsetup[longtable]{skip=0pt}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+
+% ---------- Section heading style: bold, 10pt, numbered "1. Title" ----------
+\titleformat{\section}{\bfseries\fontsize{10}{12}\selectfont}{\thesection.}{2pt}{}
+\titleformat{\subsection}{\bfseries\fontsize{10}{12}\selectfont}{\thesubsection.}{2pt}{}
+\titlespacing*{\section}{0pt}{10pt}{0pt}
+\titlespacing*{\subsection}{0pt}{8pt}{0pt}
+
+% ---------- Default body text size: Arial 10pt ----------
+\AtBeginDocument{\fontsize{10}{12}\selectfont}
+\newlength{\UniversalIndentSize}
+\setlength{\UniversalIndentSize}{1.25cm}
+
+%================ Hyphenation =========================%
+\tolerance=1
+\emergencystretch=\maxdimen
+\hyphenpenalty=10000
+\hbadness=10000
+
+% ---------- Title block definitions ----------
+\newcommand{\ArticleTitle}{A Title is Fewest Possible Words, Accurately Describe the Content}
+\newcommand{\StudentName}{Nama Mahasiswa}
+\newcommand{\AdvisorName}{Nama Dosen Pembimbing}
+\newcommand{\AuthorEmail}{xxxx@xxxx.xxx}
+
+% ---------- Reference list style: IEEE numeric ----------
+
+\begin{document}
+\justifying
+\setlength{\parindent}{\UniversalIndentSize}
+
+% =====================================================
+% TITLE BLOCK
+% =====================================================
+\begin{center}
+  {\bfseries\fontsize{16}{19}\selectfont \ArticleTitle\par}
+  \vspace{8pt}
+  {\fontsize{10}{12}\selectfont \textbf{\StudentName, \AdvisorName}\par}
+  {\fontsize{10}{12}\selectfont Informatics\par}
+  {\fontsize{10}{12}\selectfont Sanata Dharma University, Yogyakarta\par}
+  {\fontsize{10}{12}\selectfont e-mail: \AuthorEmail\par}
+\end{center}
+
+\vspace{10pt}
+
+% =====================================================
+% ABSTRACT
+% =====================================================
+\begin{center}
+  {\bfseries\itshape\fontsize{10}{12}\selectfont Abstract\par}
+\end{center}
+
+\vspace{-6pt}
+
+\begin{itshape}
+A good abstract lets a reader judge, in under a minute, whether the full paper is worth their time. 
+It should stand on its own: state the problem being addressed, the approach or method used to address it, 
+and the principal results and conclusions, without relying on the reader having seen the rest of the paper. 
+Write the abstract last, after the paper itself is finished, since only then are the actual contributions 
+and findings fully known. Keep it to 100--150 words, written in the past tense, using field-standard 
+terminology rather than invented abbreviations, and cite no external sources here -- citations belong in 
+the body. Choose keywords that a colleague would realistically type into a search engine or database to 
+find this work; together with the title, they are what most indexing services actually use to surface 
+the paper, so vague or overly broad terms should be avoided in favor of specific, descriptive ones.
+\end{itshape}
+
+\vspace{6pt}
+
+\noindent{\bfseries\itshape Keywords}: \textit{keyword one, keyword two, keyword three, keyword four, keyword five (max. 5)}
+
+\vspace{10pt}
+
+% =====================================================
+% 1. INTRODUCTION
+% =====================================================
+\section{Introduction}
+
+This template follows Sanata Dharma University's formatting requirements for student manuscripts: A4 paper, 
+single-column text, 3 cm margins on all sides, single line spacing, Arial 10pt body text, and a maximum length 
+of 12 pages including references. 
+Students should consult their study program's current thesis-to-journal conversion guidelines for the exact 
+submission process, since these are set independently of any external 
+journal's requirements.
+
+A good title uses the fewest words that still accurately describe what the paper actually contributes. 
+Avoid padding it with throat-clearing phrases such as ``\textit{A study of \ldots}'', ``\textit{Investigation of \ldots}'', 
+``\textit{Implementation of \ldots}'', ``\textit{Observations on \ldots}'', ``\textit{Effect of \ldots}'', 
+``\textit{Analysis of \ldots}'', or ``\textit{Design of \ldots}'' -- these words rarely help a reader and often 
+push the actual subject further down the title, where search and indexing systems weight it less \cite{ref1,ref2,ref3,ref4}. 
+A title that is vague or generic is one of the easiest ways for an otherwise solid paper to be overlooked 
+by the readers it was written for.
+
+The Introduction should establish the background a reader needs, state the problem precisely, summarize the 
+relevant prior work, outline the approach taken, and make explicit what is new about this work compared to 
+what already exists. 
+It should be written so that a competent reader from a neighboring discipline -- not only a narrow specialist
+-- can follow the motivation and contribution \cite{ref5}.
+
+References are cited using Vancouver-style numbering, in the order each source first appears in the text 
+\cite{ref6,ref7}. Terms borrowed from a foreign language are italicized on first use. 
+A typical structure for these manuscripts is: 
+\textbf{Introduction -- Proposed Method/Algorithm (optional) -- Research Method -- Results and Discussion -- Conclusion} \cite{ref8,ref9,ref10,ref11}.
+
+Cited literature tends to serve different purposes depending on where it appears: in the Introduction it 
+positions the work against related studies and shows what gap it fills; in the Research Method it justifies 
+methodological choices; and in Results and Discussion it supports or contrasts the interpretation of findings 
+\cite{ref2}. 
+When a manuscript introduces a genuinely new method or algorithm, it is common practice to add a short 
+dedicated section for it between the Introduction and the Research Method, rather than folding it into 
+either \cite{ref9,ref10,ref11}.
+
+
+% =====================================================
+% 2. RESEARCH METHOD
+% =====================================================
+\section{Research Method}
+
+This section should walk through the research chronologically: the overall research design, the procedure 
+followed (expressed as an algorithm, pseudocode, flowchart, or equivalent), and how data was tested or acquired 
+\cite{ref1,ref3}. 
+Every methodological choice that is not self-evident should be backed by a reference, so that a reader can verify 
+the approach is scientifically grounded rather than taken on faith \cite{ref2,ref4}. 
+Enough detail should be given that another researcher could, in principle, reproduce the procedure from this 
+description alone.
+
+Tables and figures are centered on the page and must be referenced by number somewhere in the running text -- 
+a reader should never have to guess which figure a sentence is describing. 
+An example of each is shown below.
+
+\begin{center}
+	\begin{minipage}[t]{0.49\linewidth}
+		\vspace{0pt}
+		\centering
+		\captionof{table}{Comparison of measured values across the tested conditions}\label{tab:sample-table}
+		{\fontsize{8}{10}\selectfont
+		\begin{tabularx}{\linewidth}{YYY}
+			\hline
+			Variable & Speed (rpm) & Power (kW) \\
+			\hline
+			x & 10 & 8.6 \\
+			y & 15 & 12.4 \\
+			z & 20 & 15.3 \\
+			\hline
+		\end{tabularx}
+		}
+	\end{minipage}
+	%
+	\hfill
+	%
+	\begin{minipage}[t]{0.49\linewidth}
+		\vspace{0pt}
+		\centering
+		\includegraphics[width=\linewidth]{attachments/sample-image.png}
+		\captionof{figure}{Example plot illustrating the trend described in the text}\label{fig:sample-figure}
+	\end{minipage}
+\end{center}
+
+% =====================================================
+% 3. RESULTS AND ANALYSIS
+% =====================================================
+\section{Results and Analysis}
+
+This section reports what was found and discusses what it means -- these are two different tasks, and 
+conflating them tends to weaken both. 
+Reporting is descriptive: presenting figures, tables, or graphs that let 
+a reader grasp the outcome at a glance \cite{ref2,ref5}. 
+Discussion is interpretive: explaining why the results came out this way, whether they support or challenge the 
+expectations set up in the Introduction, and how they compare with the literature already cited. 
+When the study covers several distinct aspects, splitting the discussion into sub-sections -- one per aspect 
+-- usually makes it easier to follow than one long undifferentiated narrative.
+
+Adding labels on figures and tables is strongly recommended, as referencing to a context would provide better
+clarity to the readers.
+An example would be styling the reference like this, which points to Table~\ref{tab:sample-table}.
+
+
+\subsection{Sub-section 1}
+
+An example of generating table via an existing CSV file is shown below, preferably using longtable with
+\fbox{csvsimple-l3}\footnote{This is a footnote example, using legacy csvsimple causes errors.} package.
+
+% {\renewcommand{\arraystretch}{0.6}
+\begin{longtable}{|>{\arraybackslash}p{2.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.5cm}|}
+
+    \caption{Target Yield Over Time}\label{tab:day_coverage_table}\\
+    \hline
+    \multicolumn{5}{|c|}{\textbf{Target Yield Over Time}} \\
+    \hline
+
+    % Subgroup 1
+    \textbf{Environment:} & \multicolumn{4}{|l|}{\textbf{Thomas Clustered, Randomized Seed}} \\
+    \hline
+    \textbf{Period $T$:} & \textbf{1 Day} & \textbf{2 Days} & \textbf{3 Days} & \textbf{7 Days} \\
+    \hline
+    \textbf{Group} & $Y_{avg,T}$ & $Y_{avg,T}$ & $Y_{avg,T}$ & $Y_{avg,T}$ \\
+    \hline
+    \endfirsthead
+
+    % Header repeated on continuation pages
+    \textbf{Period $T$:} & \textbf{1 Day} & \textbf{2 Days} & \textbf{3 Days} & \textbf{7 Days} \\
+    \hline
+    \textbf{Group} & $Y_{avg,T}$ & $Y_{avg,T}$ & $Y_{avg,T}$ & $Y_{avg,T}$ \\
+    \hline
+    \endhead
+
+    \endfoot
+
+    \csvreader[
+        no head,
+        late after line=\\\hline,
+        respect percent=true
+    ]{attachments/ql_c_0-day-coverage-table.csv}{}
+    {\csvcoli & \csvcolii & \csvcoliv & \csvcolvi & \csvcolviii}
+
+    % Subgroup 2
+    \textbf{Environment:} & \multicolumn{4}{|l|}{\textbf{Thomas Clustered, Fixed Seed}} \\
+    \hline
+    \csvreader[
+        no head,
+        late after line=\\\hline,
+        respect percent=true
+    ]{attachments/ql_c_1-day-coverage-table.csv}{}
+    {\csvcoli & \csvcolii & \csvcoliv & \csvcolvi & \csvcolviii}
+
+\end{longtable}
+% }
+
+\subsection{Sub-section 2}
+yy
+
+% =====================================================
+% 4. CONCLUSION
+% =====================================================
+\section{Conclusion}
+
+The Conclusion should close the loop opened in the Introduction: state plainly whether the problem posed there 
+was resolved by the results and discussion that followed, and be honest about any gap between what was 
+expected and what was actually found. 
+This is also the place to note the practical implications of the work, its limitations, and concrete directions
+for future research that build on these findings -- rather than simply restating the abstract in different words.
+
+% =====================================================
+% REFERENCES (IEEE style)
+% =====================================================
+\printbibliography[title={References}]
+
+\end{document}
