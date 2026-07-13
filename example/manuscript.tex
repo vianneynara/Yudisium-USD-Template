@@ -1,0 +1,660 @@
+% Sanata Dharma University Journal Manuscript Template
+% Adapted for use by Sanata Dharma University students
+% Compile with XeLaTeX or LuaLaTeX (needed for fontspec / real Arial rendering).
+% If Arial is not installed on the compiling machine, swap it for "Liberation Sans"
+% (metric-compatible free substitute) or "Helvetica" below.
+
+\documentclass[10pt,a4paper]{article}
+
+% ---------- Page geometry: A4, 3 cm margins all around ----------
+\usepackage[a4paper,left=3cm,right=3cm,top=3cm,bottom=3cm]{geometry}
+
+% ---------- Fonts: Arial everywhere, sized per section ----------
+\usepackage{fontspec}
+\setmainfont{Arial} % fallback: \setmainfont{Liberation Sans}
+
+% ---------- Spacing, layout helpers ----------
+\usepackage{setspace}
+\singlespacing
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{ragged2e}
+\usepackage{longtable}
+\usepackage{csvsimple-l3}
+\usepackage[justification=centering]{caption}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Bibliography: IEEE format via biblatex ----------
+\usepackage[style=ieee, citestyle=numeric-comp]{biblatex}
+\addbibresource{references/references.bib}
+
+\captionsetup[figure]{labelsep=period}
+\captionsetup[table]{labelsep=period,skip=0pt}
+\captionsetup[longtable]{skip=0pt}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+
+% ---------- Section heading style: bold, 10pt, numbered "1. Title" ----------
+\titleformat{\section}{\bfseries\fontsize{10}{12}\selectfont}{\thesection.}{2pt}{}
+\titleformat{\subsection}{\bfseries\fontsize{10}{12}\selectfont}{\thesubsection.}{2pt}{}
+\titlespacing*{\section}{0pt}{10pt}{0pt}
+\titlespacing*{\subsection}{0pt}{8pt}{0pt}
+
+% ---------- Default body text size: Arial 10pt ----------
+\AtBeginDocument{\fontsize{10}{12}\selectfont}
+\newlength{\UniversalIndentSize}
+\setlength{\UniversalIndentSize}{1.25cm}
+
+%================ Hyphenation =========================%
+\tolerance=1
+\emergencystretch=\maxdimen
+\hyphenpenalty=10000
+\hbadness=10000
+
+% ---------- Title block definitions ----------
+\newcommand{\ArticleTitle}{Lévy Flight-Inspired Adaptive Foraging Strategy Using Q-Learning}
+\newcommand{\StudentName}{Nama Mahasiswa}
+\newcommand{\AdvisorName}{Nama Dosen Pembimbing}
+\newcommand{\AuthorEmail}{xxxx@xxxx.xxx}
+
+% ---------- Reference list style: IEEE numeric ----------
+
+\begin{document}
+\justifying
+\setlength{\parindent}{\UniversalIndentSize}
+
+% =====================================================
+% TITLE BLOCK
+% =====================================================
+\begin{center}
+{\bfseries\fontsize{16}{19}\selectfont \ArticleTitle\par}
+  \vspace{8pt}
+  {\fontsize{10}{12}\selectfont \textbf{\StudentName, \AdvisorName}\par}
+{\fontsize{10}{12}\selectfont Informatics\par} {\fontsize{10}{12}\selectfont Sanata Dharma University, Yogyakarta\par}
+{\fontsize{10}{12}\selectfont e-mail: \AuthorEmail\par}
+\end{center}
+
+\vspace{10pt}
+
+% =====================================================
+% ABSTRACT
+% =====================================================
+\begin{center}
+{\bfseries\itshape\fontsize{10}{12}\selectfont Abstract\par}
+\end{center}
+
+\vspace{-6pt}
+
+\begin{itshape}
+Conventional random search strategies such as Lévy Flight (LF) are known to approximate optimal foraging behavior, but
+their effectiveness depends on a heuristic step-length exponent that must match the (usually unknown) spatial
+distribution of the target resources.
+This study proposed a model-free Q-Learning (QL) formulation, inspired by Lévy Flight trajectory selection, that learns
+the appropriate straight-line trajectory length distribution directly from search experience instead of relying on a
+fixed heuristic.
+A single search agent was simulated in the ONE Simulator across two target distributions: Uniform and Clustered
+employing Homogeneous Poisson Process (HPP) and Thomas Cluster Process (TCP).
+Each case used randomized and fixed environment seeds, and an LF baseline was compared against QL agents using four
+exploration strategies: Epsilon-Greedy (EG), Upper Confidence Bound (UCB), Gaussian-Posterior Thompson Sampling (GTS),
+and Beta-Binomial Thompson Sampling (BBTS).
+Results show that BBTS, GTS, and UCB substantially outperform both EG and the LF baseline in cumulative and episodic
+reward, and converge to environment-appropriate trajectory-length distributions, while EG underperforms even the
+non-learning LF baseline.
+LF remains superior on short search horizons (one simulated day), but QL strategies overtake it from the second day
+onward.
+BBTS and UCB were the most statistically stable strategies across all four environment configurations.
+\end{itshape}
+
+\vspace{6pt}
+
+\noindent{\bfseries\itshape Keywords}: \textit{Reinforcement Learning, Q-Learning, Lévy Flight, Exploration-Exploitation, Resource Foraging}
+
+\vspace{10pt}
+
+% =====================================================
+% 1. INTRODUCTION
+% =====================================================
+\section{Introduction}
+
+Search operations describe how an organism or agent explores an uncertain environment to locate needed resources.
+In ecology, such operations model predator movement, foraging, and pedestrian behavior in complex
+environments~\cite{munoz-gil_optimal_2024}.
+Empirical studies across microorganisms, animals, and human movement consistently report that these search patterns
+follow random-walk models such as Brownian Motion and Lévy Flight
+(LF)~\cite{rhee_levy-walk_2011,palyulin_levy_2014,wosniack_evolutionary_2017,jandhyala_applications_2018,saravanan_improved_2023,li_application_2025}.
+Random (blind) search is used precisely when the searcher has no information about target location, or when its sensing
+range is limited.
+
+While conventional random-search strategies are often treated as near-optimal, their optimality is highly sensitive to
+the spatial structure of the environment being searched~\cite{wosniack_evolutionary_2017,jandhyala_applications_2018}.
+Resources in nature are rarely distributed as a homogeneous Poisson process; they are frequently clustered and
+heterogeneous~\cite{wosniack_evolutionary_2017,jandhyala_applications_2018}.
+Brownian Motion tends to be more efficient in resource-dense environments, whereas LF is favored under sparser target
+densities~\cite{rhee_levy-walk_2011,wosniack_evolutionary_2017,jandhyala_applications_2018}, and even LF's advantage is
+disputed under some blind-search conditions~\cite{palyulin_levy_2014}.
+In practice, the distribution of targets is rarely known in advance, making it difficult to select the single
+random-search heuristic that will perform best.
+
+This limitation motivates an adaptive alternative.
+Our study proposes a Q-Learning-based (QL) foraging model inspired by Lévy Flight trajectory selection, in which the
+agent learns the distribution of straight-line trajectory lengths directly from experience rather than relying on a
+fixed heuristic exponent.
+QL, a model-free algorithm, is well suited to the stochastic nature of foraging
+problems~\cite{watkins_technical_1992,sutton_reinforcement_2020}.
+The proposed model is evaluated on both homogeneous and heterogeneous (clustered) target distributions, and on
+replenishable (non-destructive) resources~\cite{wosniack_evolutionary_2017,munoz-gil_optimal_2024}, allowing the agent
+to adapt its trajectory choices to maximize future search success~\cite{munoz-gil_optimal_2024}.
+Specifically, this work compares QL search performance against the conventional LF baseline, and evaluates four
+exploration-exploitation strategies for QL, namely Epsilon-Greedy (EG), Upper Confidence Bound (UCB), Gaussian-Posterior
+Thompson Sampling (GTS), and Beta-Binomial Thompson Sampling (BBTS), to determine their effectiveness at discovering
+suitable trajectory-length distributions across different target distribution patterns.
+The remainder of this paper is organized as follows: Section 2 covers the theoretical background and simulation design;
+Section 3 presents and discusses the results; Section 4 concludes.
+
+
+% =====================================================
+% 2. RESEARCH METHOD
+% =====================================================
+\section{Research Method}
+
+\subsection{Foraging Theory and Random Search}\label{sec:foraging_theory}
+Foraging theory, a branch of behavioral ecology, explains how organisms decide their resource-search
+strategy~\cite{piccardi_understanding_2022}.
+It frames foraging as a trade-off between exploiting an already-found resource with a known reward and exploring for new
+resources with uncertain reward~\cite{piccardi_understanding_2022}, which is directly analogous to the
+exploration-exploitation trade-off central to reinforcement learning (RL).
+Target resources are commonly modeled under two spatial distributions: homogeneous random (Homogeneous Poisson Process,
+HPP) and clustered/heterogeneous (patchy)
+distributions~\cite{palyulin_levy_2014,wosniack_evolutionary_2017,jandhyala_applications_2018,senthilnath_metacognitive_2024},
+with ecological evidence suggesting clustered distributions are in fact more common in
+nature~\cite{macdonald_patchwork_2015}.
+This study evaluates both distribution types (Figure~\ref{fig:resource_distribution}).
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm]{\detokenize{attachments/uniformly_distributed_targets.png}}
+		\caption{Uniformly Distributed (HPP)}\label{subfig:uniformly_distributed_targets}
+	\end{subfigure}
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm]{\detokenize{attachments/clustered_distributed_targets.png}}
+		\caption{Clustered Distributed (TCP)}\label{subfig:clustered_distributed_targets}
+	\end{subfigure}
+	\caption{Jenis persebaran sumber daya.}
+	\label{fig:resource_distribution}
+\end{figure}
+
+% to figure subfigures
+
+Among conventional random-walk models, Lévy Flight (LF) is characterized by a heavy-tailed, power-law step-length
+distribution: short hops occur far more often than long jumps, with the frequency balance governed by an exponent $\mu$
+(Equation~\ref{eq:pareto_distribution}).
+
+\begin{equation}
+	P(l) = (\mu - 1) \times {x_0}^{\mu-1} \times \left(\frac{1}{l}\right)^\mu
+	\label{eq:pareto_distribution}
+\end{equation}
+
+At $\mu \leq 1$ the walk is superdiffusive (long-jump dominated exploration); for $1 < \mu < 2$ it balances exploration and exploitation; at $\mu \geq 2$ it approaches normal diffusion, resembling Brownian Motion~\cite{wosniack_evolutionary_2017,jandhyala_applications_2018}.
+\textit{Note:} the ONE Simulator's Pareto generator internally parameterizes step length using $\alpha = \mu + 1$ rather than $\mu$ directly; the $\mu \in \{0.25, \ldots, 2.0\}$ configuration range used in this study therefore corresponds to an effective $\alpha \in (1.25, 3.0]$,
+which remains within the valid LF domain ($1 < \mu \leq 3$) and does not affect the validity of the exploration comparison.
+
+Beyond spatial distribution, target resources also differ in \textit{availability}: \textit{replenishable} resources regenerate after being taken (e.g. an animal returning to the same fruit tree once it bears fruit again), whereas \textit{depletable} resources are permanently exhausted or rendered useless after a single visit~\cite{wosniack_evolutionary_2017,munoz-gil_optimal_2024}.
+This study models a non-destructive search over replenishable targets, consistent with the cooldown-based re-detection mechanism described in Section~\ref{sec:problem_mapping},
+rather than a destructive search in which targets are permanently removed once found.
+
+
+\subsection{Q-Learning and Exploration Strategies}\label{sec:rl_theory}
+RL models an agent's interaction with its environment as a Markov Decision Process (MDP): at each time step $t$, the
+agent observes state $S_t$, selects action $A_t$ under policy $\pi$, and receives reward $R_{t+1}$ and next state
+$S_{t+1}$~\cite{sutton_reinforcement_2020}.
+This interaction unfolds as a continuing sequence
+
+\begin{equation}
+	S_0, A_0, R_1, S_1, A_1, R_2, S_2, A_2, R_3, \cdots
+	\label{eq:mdp_interaction}
+\end{equation}
+
+until a terminal state marks the end of an episode~\cite{sutton_reinforcement_2020}.
+RL further distinguishes \textit{model-based} methods, which require a full description of environment dynamics (e.g.
+Dynamic Programming), from \textit{model-free} methods, which learn directly from the raw sequence of states, actions,
+and rewards without such a model~\cite{sutton_reinforcement_2020}.
+Monte Carlo (MC) methods, one model-free family, update value estimates only at the end of an episode from the observed
+cumulative reward, whereas Temporal-Difference (TD) methods update estimates at every step by bootstrapping from the
+current value estimate of the next state, combining ideas from both MC and Dynamic
+Programming~\cite{sutton_reinforcement_2020}.
+Two functions describe how good a state or state-action pair is under a policy $\pi$: the state-value function
+$V_\pi(s)$, the expected cumulative reward obtainable from state $s$, and the action-value function $Q_\pi(s,a)$, the
+expected discounted reward after taking action $a$ in state $s$ and following $\pi$
+thereafter~\cite{sutton_reinforcement_2020,watkins_technical_1992}.
+
+Q-Learning (QL) is a model-free, off-policy Temporal-Difference algorithm that estimates the action-value function
+$Q(s,a)$, stored in a \textit{Q-table} over all state-action pairs, using the Bellman update:
+
+\begin{equation}
+	Q(S_t,A_t) \leftarrow Q(S_t,A_t) + \alpha \bigl[ R_{t+1} + \gamma \max_a Q(S_{t+1},a) - Q(S_t, A_t) \bigr]
+	\label{eq:q_learning}
+\end{equation}
+
+where $\alpha \in [0,1]$ is the learning rate and $\gamma \in [0,1]$ the discount
+factor~\cite{watkins_technical_1992,sutton_reinforcement_2020}.
+The bracketed term is the \textit{TD error}, the difference between the newly bootstrapped estimate $R_{t+1} + \gamma
+\max_a Q(S_{t+1},a)$ and the current estimate $Q(S_t,A_t)$~\cite{sutton_reinforcement_2020}.
+QL is \textit{off-policy}: the update always bootstraps toward the greedy \textit{target policy} ($\max_a
+Q(S_{t+1},a)$), but the action $A_t$ actually executed at each step may instead follow a separate \textit{behavioral
+policy}~\cite{sutton_reinforcement_2020}.
+Because QL's target policy is greedy while learning can follow a different behavioral policy, an exploration strategy is
+required to avoid premature convergence to a suboptimal policy.
+This study compares four:
+
+\begin{itemize}[itemsep=0.2em]
+	\item \textbf{Epsilon-Greedy (EG)} selects the greedy action with probability $1-\epsilon+\epsilon/|A|$ and a
+	random action otherwise~\cite{sutton_reinforcement_2020,borzilov_rethinking_2025}:
+	\begin{equation}
+		\pi(a|s) = \begin{cases}
+	        1 - \epsilon + \frac{\epsilon}{|A|} & \text{if } a = A^* \\
+	        \frac{\epsilon}{|A|} & \text{otherwise}
+	    \end{cases}
+		\label{eq:epsilon_greedy}
+	\end{equation}
+
+	\item \textbf{Upper Confidence Bound (UCB)}~\cite{auer_finite-time_2002} selects actions optimistically under
+uncertainty, favoring less-visited actions:
+	\begin{equation}
+		\pi_{\text{UCB}}(s) = \arg\max_{a} \left(Q(s,a) + c \cdot \sqrt{\frac{\ln N(s)}{N(s,a)}} \right)
+		\label{eq:ucb}
+	\end{equation}
+
+	where $N(s,a)$ is the visit count of action $a$ in state $s$ and $c$ controls exploration frequency~\cite{lattimore_bandit_2020}.
+
+	\item \textbf{Gaussian-Posterior Thompson Sampling (GTS)}~\cite{agrawal_q-learning_2025} treats $Q(s,a)$ as
+following a Gaussian posterior, sampling an action-value estimate per state and selecting the action with the
+highest sample~\cite{russo_tutorial_2018,agrawal_q-learning_2025}.
+
+	\item \textbf{Beta-Binomial Thompson Sampling (BBTS)}~\cite{ghavamzadeh_bayesian_2015,russo_tutorial_2018}
+assumes a Beta-Binomial prior over binarized success/failure outcomes per action, sampling from the posterior
+Beta distribution to select the believed-best action.
+\end{itemize}
+
+Both Thompson Sampling variants update their belief via Bayes' theorem as new reward data is
+observed~\cite{ghavamzadeh_bayesian_2015,agrawal_q-learning_2025}.
+
+
+\subsection{Problem Mapping and Simulation Design}\label{sec:problem_mapping}
+The search problem was mapped onto the QL framework by observing only partial state information available to an
+uninformed searcher: the number of consecutive straight steps $n$ taken since the last turn or target detection.
+State and action were defined as $s = n$, $n \in \{1,2,3,\ldots\}$ and $a \in \{\texttt{STRAIGHT}, \texttt{TURN}\}$,
+with a deterministic transition function
+
+\begin{equation}
+	P(s'|s,a) =
+	\begin{cases}
+		1 & \text{if } a = \texttt{STRAIGHT} \text{ and } s' = s+1 \\
+		1 & \text{if } a = \texttt{TURN} \text{ and } s' = 1 \\
+		0 & \text{otherwise}
+	\end{cases}
+	\label{eq:transition_function}
+\end{equation}
+
+A \texttt{STRAIGHT} action deterministically increments the step count by one, while a \texttt{TURN} action (or a target
+detection, which forces a turn) resets it to one; the agent tracks only how many consecutive straight steps it has
+taken, never its true position or heading, consistent with the partially-observed search problem described in
+Section~\ref{sec:foraging_theory}.
+A step penalty of $R=-0.01$ was applied at every step, and $R=+10$ upon target detection:
+
+\begin{equation}
+    r(s, a) =
+    \begin{cases}
+        +10 & \text{if } a = \texttt{STRAIGHT} \text{ and target detected at } s' \\
+        -0.01 & \text{otherwise}
+    \end{cases}
+    \label{eq:reward_function}
+\end{equation}
+
+A 3600-second (1 simulated hour) target cooldown was enforced after each detection to prevent instantaneous re-detection
+bias.
+Because targets are replenishable rather than destructible, a detected target is not removed from the environment but
+instead becomes temporarily unavailable for the cooldown duration.
+Targets are denoted as objectives $o \in O$, partitioned at any instant into found targets $o_f \in O_f \subseteq O$ and
+unfound targets $o_u \in O_u \subseteq O$, with $O = O_f \cup O_u$; this notation is used directly by the Search Success
+Rate metric in Section~\ref{sec:evaluation_metrics}.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{7.2cm}
+        \centering
+        \includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/learning_flow.png}}
+        \caption{\textit{MDP Learning Flow}}\label{subfig:learning_flow}
+    \end{subfigure}
+    \begin{subfigure}[t]{7.2cm}
+        \centering
+        \includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/problem-mapping.png}}
+        \caption{\textit{Problem Mapping}}\label{subfig:problem_mapping}
+    \end{subfigure}
+    \caption{MDP Learning Flow and Problem Modelling}\label{fig:learning_flow_problem_mapping}
+\end{figure}
+
+Simulations were built on the ONE Simulator~\cite{keranen_one_2009} using a single agent (velocity $v=1$ unit/s) in a
+$750 \times 750$-unit square environment with 100 immobile, replenishable targets.
+Each configuration ran for 750 episodes of 604{,}800 simulated seconds (7 simulated days).
+Four environment variants were tested: Homogenous Poisson Process (HPP) and Thomas Cluster Process (TCP) target
+distributions, each under randomized and fixed environment seeds (the QL/behavioral policy seed was independently
+randomized every episode to avoid learning bias).
+Table~\ref{tab:configuration_table} summarizes the parameter ranges swept for LF and each QL exploration strategy (35
+total parameter combinations).
+
+\begin{table}[t]
+    \centering
+	\caption{Configuration Table}\label{tab:configuration_table}
+	\begin{tabularx}{\textwidth}{
+		@{}
+		>{\raggedright\arraybackslash\leftskip=0.5em}p{0.25\textwidth}
+		>{\raggedright\arraybackslash\rightskip=0.5em}p{0.7\textwidth}
+		@{}
+	}
+		\hline
+		\multicolumn{2}{@{}c}{\textbf{Main Algorithms}} \\
+		\hline
+		\textbf{Algorithm}              & \textbf{Configurations} \\
+		\hline
+		\textit{Lévy Flight}            & Lévy $\mu \in \{0.25, 0.5, 0.75 \ldots, 2.0\}$ \\
+		\hline      
+		\textit{Q-Learning}             & \textit{Learning Rate} $= \alpha = 0.01$ \\
+										& \textit{Discount Factor} $= \gamma = 0.99$ \\
+		\hline
+		\multicolumn{2}{@{}c}{\textbf{Behavioral Policies for Q-Learning Algorithm}} \\
+		\hline
+		\textbf{Behavior Policy}        & \textbf{Configurations} \\
+		\hline
+		\textit{Epsilon Greedy}         & \textit{Initial Epsilon} $= 1.0$ \\
+										& \textit{Epsilon Decay} $\in \{0.99, 0.991, 0.992 \ldots, 0.999\}$ \\
+										& \textit{Minimum Epsilon} $= 0.1$ \\
+		\hline
+		\textit{Upper Confidence Bound} & \textit{Exploration Constant} $\in \{0.5, 0.75, 1.0 \ldots, 3.0, 5.0\}$ \\
+		\hline
+		\textit{Gaussian Posterior TS}  & \textit{Initial Variance} $\in \{0.5, 1.0, 2.0, \ldots, 10.0\}$ \\
+										& \textit{Learning Rate} $= \alpha = 0.01$ \\
+		\hline
+		\textit{Beta-Binomial TS}       & \textit{Posterior Reset} $\in \{\text{Enabled}, \text{Disabled}\}$ \\
+		\hline
+	\end{tabularx}
+\end{table}
+
+
+\subsection{Target Distribution Generation}\label{sec:target_distribution_generation}
+Under HPP, target coordinates $C(x,y)$ were sampled independently and uniformly across the environment,
+
+\begin{equation}
+	x \sim \mathcal{U}(0, W), \quad y \sim \mathcal{U}(0, H)
+	\label{eq:hpp_coords}
+\end{equation}
+
+where $W$ and $H$ are the width and height of the $750 \times 750$-unit search area.
+Under TCP, targets were generated in three steps~\cite{afshang_nearest-neighbor_2017}: (1) a set of parent points $\Phi$
+was placed uniformly at random using a homogeneous Poisson Point Process; (2) each offspring target was assigned to a
+parent $\phi \in \Phi$ selected at random; (3) the offspring's position relative to its assigned parent was determined
+by a distance sampled from a Rayleigh distribution and a direction $\theta$ sampled uniformly over $[0,2\pi)$, producing
+a clustered dispersion around each parent point.
+The number of clusters formed on a given run was itself a randomizable simulation parameter.
+Regardless of distribution type, all targets remained immobile for the duration of a simulation run.
+
+
+\subsection{Evaluation Metrics}\label{sec:evaluation_metrics}
+Five metrics were used to compare learning and search performance: (1) \textit{Cumulative Cumulative Reward (CCR)} and
+(2) \textit{Current Episodic Reward (CER)}, tracking accumulated and per-episode reward respectively; (3)
+\textit{Trajectory Distribution}, the probability mass over chosen straight-line trajectory lengths $l$; (4)
+\textit{Search Success Rate (SSR)}, the percentage of targets found within a period $T$ (Equation~\ref{eq:ssr}); and
+(5) \textit{stable-phase reward stability}, measured over 100 additional post-convergence episodes via the standard
+deviation ($CER_{std}$), 95\% confidence interval ($CER_{ci95}$), coefficient of variation ($CER_{cv}$), and relative
+margin of error ($CER_{rme}$, Equation~\ref{eq:cer_rme}) of CER.
+
+\begin{equation}
+    \eta = \frac{|O_{f,T}|}{|O_T|} \times 100\%
+    \label{eq:ssr}
+\end{equation}
+
+where $|O_{f,T}|$ is the number of targets found and $|O_T|$ the total number of targets present within period $T$,
+taken here as one episode's simulated duration.
+
+Within the 100-episode stable phase, reward stability was quantified using four descriptive statistics of CER.
+The standard deviation,
+
+\begin{equation}
+    CER_{std} = \sqrt{\frac{1}{N}\sum_{i=1}^{N}(CER_i - CER_{avg})^2}
+    \label{eq:cer_std}
+\end{equation}
+
+captures raw episode-to-episode fluctuation, where $N=100$ is the number of stable-phase episodes.
+The 95\% confidence interval of the mean,
+
+\begin{equation}
+    CER_{ci95} = 1.96 \times \frac{CER_{std}}{\sqrt{N}}
+    \label{eq:cer_ci95}
+\end{equation}
+
+and the coefficient of variation,
+
+\begin{equation}
+    CER_{cv} = \frac{CER_{std}}{|CER_{avg}|} \times 100\%
+    \label{eq:cer_cv}
+\end{equation}
+
+re-express this fluctuation relative to the mean reward, enabling comparison of stability across strategies and
+environments whose reward scales differ.
+Finally, the relative margin of error,
+
+\begin{equation}
+    CER_{rme} = \frac{CER_{ci95}}{|CER_{avg}|} \times 100\%
+    \label{eq:cer_rme}
+\end{equation}
+
+expresses the proportional size of the confidence interval itself.
+Lower $CER_{rme}$ indicates a more statistically reliable (stable) mean reward estimate.
+Based on $CER_{rme}$, stable-phase performance was classified into four reliability tiers: \textit{Very Stable} ($RME <
+5\%$), \textit{Fairly Stable} ($5\% \leq RME < 10\%$), \textit{Less Stable} ($10\% \leq RME < 15\%$), and
+\textit{Unstable / Unreliable} ($RME \geq 15\%$).
+This classification loses meaning when $CER_{avg}$ approaches zero, in which case $CER_{std}$ must be considered
+alongside it~\cite{mcgrath_binomial_2024}: a high $CER_{rme}$ paired with a comparatively low $CER_{std}$ still reflects
+dependable performance, since the inflated ratio stems from a near-zero mean rather than genuine reward volatility.
+
+
+% =====================================================
+% 3. RESULTS AND ANALYSIS
+% =====================================================
+\section{Results and Analysis}
+
+\subsection{Learning Performance}\label{subsec:learning_performance}
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[t]{7.2cm}
+        \centering
+        \includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_p_0-current_cumulative_reward.png}}
+        \caption{\textit{Best Performing CCR (HPP, Randomized Seed)}}\label{subfig:best_ccr_hpp_random_seed}
+    \end{subfigure}
+    \begin{subfigure}[t]{7.2cm}
+        \centering
+        \includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_p_0-current_episodic_reward.png}}
+        \caption{\textit{Best Performing CER (HPP, Randomized Seed)}}\label{subfig:best_cer_hpp_random_seed}
+    \end{subfigure}
+    \caption{Best Performing Strategies (\textit{HPP, Randomized Seed})}\label{fig:best_hpp_random_seed}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_c_0-current_cumulative_reward.png}}
+		\caption{\textit{Best Performing CCR (TCP, Randomized Seed)}}\label{subfig:best_ccr_clustered_random_seed}
+	\end{subfigure}
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_c_0-current_episodic_reward.png}}
+		\caption{\textit{Best Performing CER (TCP, Randomized Seed)}}\label{subfig:best_cer_clustered_random_seed}
+	\end{subfigure}
+	\caption{Best Performing Strategies (\textit{TCP, Randomized Seed})}\label{fig:best_clustered_random_seed}
+\end{figure}
+
+Across both HPP and TCP distributions, QL with Bayesian strategies (BBTS, GTS\footnote{GTS performed significantly worse
+on TCP compared to HPP.}) and UCB substantially outperformed EG in cumulative and episodic reward.
+UCB showed competitive final performance but slower convergence than BBTS, occasionally underperforming early in
+training before adapting rapidly.
+BBTS consistently adjusted its belief distribution well to both homogeneous and clustered environments, while GTS
+matched BBTS's performance on HPP but degraded on TCP, where infrequent but very high intra-cluster rewards biased its
+posterior toward short, low-value trajectories.
+EG performed poorly across all four environment configurations, falling even below the non-learning LF baseline.
+This gap is attributable to EG's exploration mechanism relying purely on a randomly-generated decision rather than on
+any information from the agent-environment interaction, preventing it from committing to the sequential short-step
+transitions needed to reach longer, more rewarding trajectories.
+
+
+\subsection{Trajectory Distribution}\label{subsec:trajectory_distribution}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_p_0-trajectories-conv100.png}}
+		\caption{Stable Phase Trajectories (HPP, \textit{Randomized Seed})}\label{fig:stable_phase-on_hpp_random}
+    \end{subfigure}
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_c_0-trajectories-conv100.png}}
+		\caption{Stable Phase Trajectories (TCP, \textit{Randomized Seed})}\label{fig:stable_phase-on_tcp_random}
+	\end{subfigure}
+\end{figure}
+
+After reaching a stable learning phase (100 additional episodes past episode 750), BBTS, GTS, and UCB converged to
+distribution-appropriate trajectory lengths under HPP, where inter-target distances are relatively short and uniform.
+Under TCP, UCB and GTS committed to narrow, highly specific trajectory lengths, while BBTS retained a broader, more
+exploratory belief over trajectory length, an adaptation to the wider inter-cluster travel distances required in a
+clustered environment.
+EG produced a heavy-tailed distribution concentrated on very short trajectories (1--4 steps) in every configuration,
+consistent with its poor learning performance: it could not reliably chain the sequential \texttt{STRAIGHT} actions
+needed to discover longer, more effective trajectories.
+
+
+\subsection{Search Effectiveness}\label{subsec:search_effectiveness}
+
+\begin{figure}[H]
+	\centering
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_p_0-day_coverage_compare.png}}
+		\caption{\textit{Target Coverage (HPP, Randomized Seed)}}\label{subfig:day_coverage_hpp_random_seed}
+	\end{subfigure}
+	\begin{subfigure}[t]{7.2cm}
+		\centering
+		\includegraphics[width=7.2cm,trim={0cm 0.3cm 0cm 0.8cm},]{\detokenize{attachments/ql_c_0-day_coverage_compare.png}}
+		\caption{\textit{Target Coverage (TCP, Randomized Seed)}}\label{subfig:day_coverage_tcp_random_seed}
+	\end{subfigure}
+	\caption{Target Coverage Summary}\label{fig:day_coverage}
+\end{figure}
+\vspace{-1.5em}
+
+LF achieved the highest short-horizon (1-day) target coverage and detection count of all strategies.
+From the second simulated day onward, however, BBTS, GTS, and UCB overtook LF on both coverage and detection count
+across all four environment configurations, while EG remained below the LF baseline at every horizon.
+This pattern is consistent with the learning-performance and trajectory-distribution results: an untrained LF baseline,
+run with its optimal heuristic $\mu$, is genuinely effective for fast, short-horizon search in high-uncertainty
+environments, but QL agents require an initial exploration period before their trajectory beliefs adapt to the target
+distribution, after which they surpass a fixed heuristic strategy for longer or continuous search periods.
+
+
+\subsection{Performance Stability}\label{subsec:performance_stability}
+
+\begin{longtable}{%
+|>{\arraybackslash}p{2.5cm}%
+|>{\centering\arraybackslash}p{1.6cm}%
+|>{\centering\arraybackslash}p{1.6cm}%
+|>{\centering\arraybackslash}p{1.6cm}%
+|>{\centering\arraybackslash}p{1.5cm}%
+|>{\centering\arraybackslash}p{1.5cm}%
+|>{\centering\arraybackslash}p{1.5cm}%
+|>{\centering\arraybackslash}p{1.5cm}|}
+
+    \caption{Descriptive Statistics of \textit{Current Episodic Reward} During Stable Phase}\label{tab:stable_phase_stats}\\
+
+    \hline
+    \multicolumn{8}{|c|}{\textbf{Descriptive Statistics of \textit{Current Episodic Reward} During Stable Phase}} \\
+    \hline
+
+    % Subgroup 1
+    \textbf{Environment:} & \multicolumn{7}{|l|}{\textbf{Thomas Clustered, \textit{Randomized Seed}}} \\
+    \hline
+    \textbf{Group} & $CER_{min}$ & $CER_{max}$ & $CER_{avg}$ & $CER_{std}$ & $CER_{ci95}$ & $CER_{cv}$ & $CER_{rme}$ \\
+    \hline
+    \endfirsthead
+
+    % Header repeated on continuation pages
+    \textbf{Group} & $CER_{min}$ & $CER_{max}$ & $CER_{avg}$ & $CER_{std}$ & $CER_{ci95}$ & $CER_{cv}$ & $CER_{rme}$ \\
+    \hline
+    \endhead
+
+    \endfoot
+
+    \csvreader[
+        no head,
+        late after line=\\\hline,
+        respect percent=true
+    ]{attachments/ql_p_0-reward-stability-analysis-conv100.csv}{}
+    {\csvcoli & \csvcolii & \csvcoliii & \csvcoliv & \csvcolv & \csvcolvi & \csvcolvii \% & \csvcolviii \%}
+
+    % Subgroup 2
+    \textbf{Environment:} & \multicolumn{7}{|l|}{\textbf{Thomas Clustered, \textit{Fixed Seed}}} \\
+    \hline
+    \csvreader[
+        no head,
+        late after line=\\\hline,
+        respect percent=true
+    ]{attachments/ql_c_0-reward-stability-analysis-conv100.csv}{}
+    {\csvcoli & \csvcolii & \csvcoliii & \csvcoliv & \csvcolv & \csvcolvi & \csvcolvii \% & \csvcolviii \%}
+\end{longtable}
+
+$CER_{std}$ and $CER_{rme}$ statistics over the 100-episode stable phase confirm that BBTS and UCB are consistently
+low-fluctuation and statistically reliable across all four environment configurations.
+GTS is similarly stable under HPP and fixed-seed TCP, but shows high $CER_{std}$ and $CER_{rme}$ under randomized-seed
+TCP, confirming genuine episode-to-episode instability rather than a low-mean artifact of the RME formula.
+Fixed-seed environments generally produced lower $CER_{std}$ than their randomized-seed counterparts across all
+strategies, indicating that consistent target placement yields more predictable trajectory behavior.
+The non-learning LF baseline also showed low $CER_{std}$/$CER_{ci95}$ throughout, though this reflects consistently low
+reward from a fixed penalty structure rather than adaptive stability.
+
+
+% =====================================================
+% 4. CONCLUSION
+% =====================================================
+\section{Conclusion}
+
+Q-Learning with Bayesian (BBTS, GTS) and UCB exploration strategies substantially outperformed the conventional Lévy
+Flight random-search baseline in a partially-observable foraging task, using only sequential step-count as state
+information.
+BBTS and UCB adapted their trajectory-length beliefs successfully to both homogeneous and clustered target distributions
+and were the most statistically stable strategies across all tested environments; GTS matched their performance under
+homogeneous distributions but degraded under clustered distributions.
+Epsilon-Greedy, lacking any mechanism to incorporate environment feedback into its exploration decisions, consistently
+underperformed even the non-learning LF baseline.
+LF itself remains the more effective strategy for short-horizon search, with QL-based strategies overtaking it only
+after an initial adaptation period, a trade-off practitioners should weigh when the expected search duration is known in
+advance.
+
+These results are limited to a single, simplified state definition ($s=n$, sequential step count) and stationary,
+replenishable target distributions.
+Future work should extend this comparison to more complex state representations and less stationary target distributions
+to more clearly distinguish Bayesian and deterministic exploration strategies under a wider range of foraging
+conditions.
+
+% =====================================================
+% REFERENCES (IEEE style)
+% =====================================================
+\printbibliography[title={References}]
+
+\end{document}

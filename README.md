@@ -158,3 +158,10 @@ into Research Method.
 
 Claude AI helping format and creating the `README.md`, I then adjusted the formats. 
 Let me know if there's any problem with it.
+
+# Example Journal
+
+You can check an example in the `example` directory. Remove it when you write your own.
+
+Do note that the example provided has been submitted and is a property of
+the repository's owner.
